@@ -26,3 +26,13 @@
   outline: 2px solid #8a7eea;
   outline-offset: 2px;
 }
+
+/* Audit Log */
+.audit-page .page-heading{padding-top:34px}
+.audit-filters{display:flex;align-items:end;flex-wrap:wrap;gap:9px}
+.filter-field{display:grid;gap:5px;color:#85869a;font-size:10px;font-weight:700}
+.filter-field select,.filter-field input{height:34px;min-width:155px;border:1px solid #ececf2;border-radius:7px;padding:0 9px;background:#fff;color:#55566d;font:11px 'DM Sans',sans-serif}
+.audit-table td:nth-child(2){color:#6558d0;font-weight:700}
+.audit-table td:nth-child(3){font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+@media(max-width:650px){.audit-filters{width:100%;align-items:stretch}.filter-field{flex:1;min-width:130px}.filter-field select,.filter-field input{width:100%}}
