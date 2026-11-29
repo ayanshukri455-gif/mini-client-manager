@@ -212,24 +212,23 @@ function addClient(event) {
     );
 
     saveClients();
+    window.AuditLog.record('CLIENT_UPDATED', editingClientId, 'Данните на клиента бяха редактирани.');
     renderClients();
+    renderAuditLog();
     closeModal();
     showToast('Промените бяха запазени успешно.');
     return;
   }
 
   // Добавяне на нов клиент
-  clients.unshift({
-    id: Date.now(),
-    name,
-    company,
-    email,
-    status: 'Активен'
-  });
+  const newClient = { id: Date.now(), name, company, email, status: 'Активен' };
+  clients.unshift(newClient);
 
   saveClients();
+  window.AuditLog.record('CLIENT_CREATED', newClient.id, 'Създаден е нов клиент.');
   searchInput.value = '';
   renderClients();
+  renderAuditLog();
   closeModal();
   showToast('Клиентът беше добавен успешно.');
 }
@@ -245,7 +244,9 @@ function deleteClient(id) {
   clients = clients.filter(item => item.id !== id);
 
   saveClients();
+  window.AuditLog.record('CLIENT_DELETED', id, 'Клиентът беше изтрит.');
   renderClients();
+  renderAuditLog();
   showToast('Клиентът беше изтрит.');
 }
 
@@ -279,3 +280,46 @@ document.querySelector('#today-label').textContent =
   }).format(new Date());
 
 renderClients();
+
+function renderAuditLog() {
+  const typeFilter=document.querySelector('#audit-type-filter').value;
+  const dateFilter=document.querySelector('#audit-date-filter').value;
+  const entries=window.AuditLog.getAll().filter(entry=>
+    (!typeFilter || entry.type===typeFilter) &&
+    (!dateFilter || entry.timestamp.slice(0,10)===dateFilter)
+  );
+  const body=document.querySelector('#audit-table-body');
+  body.replaceChildren();
+  entries.forEach(entry=>{
+    const row=document.createElement('tr');
+    const dateCell=document.createElement('td');
+    dateCell.textContent=new Date(entry.timestamp).toLocaleString('bg-BG',{timeZone:'UTC',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+    const typeCell=document.createElement('td'); typeCell.textContent=entry.type;
+    const idCell=document.createElement('td'); idCell.textContent=String(entry.clientId);
+    const descriptionCell=document.createElement('td'); descriptionCell.textContent=entry.description;
+    row.append(dateCell,typeCell,idCell,descriptionCell); body.append(row);
+  });
+  document.querySelector('#audit-empty-state').hidden=entries.length!==0;
+  document.querySelector('#audit-results-label').textContent=`${entries.length} ${entries.length===1?'събитие':'събития'}`;
+}
+function navigateToPage() {
+  const showAudit=window.location.hash==='#audit-log';
+  document.querySelector('#overview-heading').hidden=showAudit;
+  document.querySelector('#overview-stats').hidden=showAudit;
+  document.querySelector('#clients').hidden=showAudit;
+  document.querySelector('#audit-log').hidden=!showAudit;
+  document.querySelector('#page-footer').hidden=showAudit;
+  document.querySelectorAll('.nav-link').forEach(link=>link.classList.toggle('active',link.getAttribute('href')===(showAudit?'#audit-log':'#overview')));
+  document.querySelector('.breadcrumb strong').textContent=showAudit?'Audit Log':'Табло';
+  if(showAudit) renderAuditLog();
+}
+document.querySelector('#audit-type-filter').addEventListener('change',renderAuditLog);
+document.querySelector('#audit-date-filter').addEventListener('change',renderAuditLog);
+document.querySelector('#clear-audit-filters').addEventListener('click',()=>{
+  document.querySelector('#audit-type-filter').value='';
+  document.querySelector('#audit-date-filter').value='';
+  renderAuditLog();
+});
+window.addEventListener('hashchange',navigateToPage);
+renderAuditLog();
+navigateToPage();
